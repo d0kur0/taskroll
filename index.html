@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090530">
+  <meta name="description" content="Крути колесо и узнай, кому достанется задача. Аркадная рулетка для команды.">
+  <title>TaskRoll — Колесо тасков</title>
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preload" href="./night.png" as="image">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <div id="sky" aria-hidden="true"></div>
+  <header>
+    <div class="brand" aria-label="TaskRoll"><span id="logo"></span>Task<span>Roll</span></div>
+    <nav aria-label="Управление">
+      <button id="install" class="nav-btn" hidden data-icon="install" aria-label="Установить приложение" title="Установить приложение"></button>
+      <button id="history" class="nav-btn" data-icon="history" aria-label="История">История</button>
+      <button id="sound" class="nav-btn" aria-label="Звук" aria-pressed="true"></button>
+    </nav>
+  </header>
+  <main>
+    <h1 aria-label="Колесо тасков" id="title"></h1>
+    <div class="game">
+      <section class="machine" aria-label="Розыгрыш">
+        <div id="wheel" aria-hidden="true"></div>
+        <button id="spin" class="primary" data-icon="play"><span>Крутить!</span></button>
+        <div class="hint">или нажми <kbd>Пробел</kbd></div>
+      </section>
+      <aside>
+        <div class="panel roster">
+          <div class="heading">
+            <h2 data-sprite="people">Участники</h2>
+            <span id="count"></span>
+            <button type="button" class="plain" id="edit" aria-label="Изменить список" title="Изменить список" data-icon="edit"></button>
+            <button type="button" class="plain" id="clear" aria-label="Очистить список" title="Очистить список" data-icon="trash"></button>
+          </div>
+          <form id="add" autocomplete="off">
+            <input id="name" aria-label="Имя или ник" placeholder="Имя, ник или список" maxlength="60" required>
+            <button class="add-btn" data-icon="plus" aria-label="Добавить участника"></button>
+          </form>
+          <ul id="players" aria-label="Участники розыгрыша"></ul>
+          <p id="empty" hidden>Вставь список имён из Jira или добавь участников по одному.</p>
+        </div>
+        <div class="panel issue">
+          <label for="task" data-sprite="ticket">Задача <small>необязательно</small></label>
+          <input id="task" autocomplete="off" placeholder="Ключ или название задачи" maxlength="160">
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="editor" aria-labelledby="edit-heading">
+    <button class="plain close" data-icon="remove" aria-label="Закрыть"></button>
+    <h2 id="edit-heading" data-sprite="people">Список участников</h2>
+    <form id="replace">
+      <label for="names">До 32 имён, по одному в строке или через запятую. Повторы не учитываются.</label>
+      <textarea id="names" rows="8" spellcheck="false" autofocus></textarea>
+      <p role="alert" id="problem" hidden></p>
+      <div class="actions">
+        <button type="button" class="secondary close">Отмена</button>
+        <button class="save">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="logs" aria-labelledby="logs-heading">
+    <button class="plain close" data-icon="remove" aria-label="Закрыть"></button>
+    <h2 id="logs-heading" data-icon="history">История</h2>
+    <ol id="rounds"></ol>
+    <p id="no-rounds">Пока ни одного розыгрыша. Крути колесо!</p>
+    <button class="secondary" id="clear-logs">Очистить историю</button>
+  </dialog>
+  <dialog id="result" aria-labelledby="winner" aria-describedby="prize">
+    <button class="plain close" data-icon="remove" aria-label="Закрыть"></button>
+    <div id="party" aria-hidden="true"></div>
+    <div class="kicker">Таск достаётся</div>
+    <div id="character"></div>
+    <h2 id="winner"></h2>
+    <p id="prize"></p>
+    <p id="joke"></p>
+    <button class="primary" id="again" data-icon="replay">Ещё раз</button>
+    <button class="secondary" id="copy" data-icon="copy">Скопировать результат</button>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="question">
+    <h2 id="question"></h2>
+    <div class="actions">
+      <button class="secondary close">Отмена</button>
+      <button id="yes">Очистить</button>
+    </div>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>
