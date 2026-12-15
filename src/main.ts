@@ -3,7 +3,7 @@ import '@fontsource/russo-one/400.css'
 import '@fontsource/press-start-2p/400.css'
 import './style.css'
 import { avatar, decorate, icon, sprites } from './art.ts'
-import { addPlayers, demo, draw, landing, limit, sector } from './game.ts'
+import { activePlayers, addPlayers, angleAt, demo, draw, editPlayers, limit, planSpin, sector } from './game.ts'
 import type { Player, Round } from './game.ts'
 import { blip, setSound, startMusic, tick, win } from './sound.ts'
 import { title } from './title.ts'
@@ -42,6 +42,7 @@ function load(): State {
 
 const state = load()
 let wheel: Wheel
+let eligible: Player[]
 let angle = 0
 let spinning = false
 let timeout = 0
@@ -82,13 +83,22 @@ function ask(question: string, action: () => void): void {
   confirmDialog.showModal()
 }
 
-function renderRoster(): void {
-  const size = state.players.length
-  el('count').textContent = String(size)
-  el('empty').hidden = size > 0
-  el<HTMLButtonElement>('clear').disabled = size === 0
+function updateWheel(): void {
+  eligible = activePlayers(state.players)
+  const total = state.players.length
+  const size = eligible.length
+  el('count').textContent = size === total ? String(size) : `${size}/${total}`
+  el('count').title = `На колесе ${size} из ${total}`
+  el('empty').hidden = total > 0
+  el<HTMLButtonElement>('clear').disabled = total === 0
   spin.disabled = size === 0
-  spin.querySelector('span')!.textContent = size ? 'Крутить!' : 'Нет игроков'
+  spin.querySelector('span')!.textContent = size ? 'Крутить!' : total ? 'Все скрыты' : 'Нет игроков'
+  angle = 0
+  wheel = new Wheel(el('wheel'), eligible)
+}
+
+function renderRoster(): void {
+  updateWheel()
   roster.replaceChildren()
   for (const player of state.players) {
     const item = document.createElement('li')
@@ -96,21 +106,36 @@ function renderRoster(): void {
     const label = document.createElement('span')
     label.textContent = player.name
     label.title = player.name
+    const toggle = document.createElement('button')
+    toggle.className = 'plain participation'
+    function renderToggle(): void {
+      item.classList.toggle('excluded', !!player.excluded)
+      toggle.innerHTML = icon(player.excluded ? 'eyeOff' : 'eye')
+      toggle.title = player.excluded ? 'Вернуть на колесо' : 'Скрыть с колеса'
+      toggle.setAttribute('aria-label', toggle.title + ' — ' + player.name)
+    }
+    renderToggle()
+    toggle.onclick = () => {
+      if (spinning) return
+      player.excluded = !player.excluded
+      renderToggle()
+      updateWheel()
+      save()
+    }
     const remove = document.createElement('button')
     remove.className = 'plain'
     remove.innerHTML = icon('remove')
-    remove.setAttribute('aria-label', 'Убрать ' + player.name)
+    remove.title = 'Удалить из списка'
+    remove.setAttribute('aria-label', remove.title + ' — ' + player.name)
     remove.onclick = () => {
       if (spinning) return
       state.players = state.players.filter(p => p !== player)
       renderRoster()
       save()
     }
-    item.append(label, remove)
+    item.append(label, toggle, remove)
     roster.append(item)
   }
-  angle = 0
-  wheel = new Wheel(el('wheel'), state.players)
 }
 
 function add(input: string): void {
@@ -125,7 +150,7 @@ function add(input: string): void {
     save()
   }
   if (skipped || !added.length) {
-    if (state.players.length >= limit) toast(`На колесе уже ${limit} участника`)
+    if (state.players.length >= limit) toast(`В списке уже ${limit} участника`)
     else if (skipped) toast('Повторы и имена длиннее 60 символов пропущены')
     else toast('Введи имя или ник')
   }
@@ -159,7 +184,7 @@ el('edit').onclick = () => {
 
 el('replace').onsubmit = event => {
   event.preventDefault()
-  const { added, invalid } = addPlayers([], names.value)
+  const { added, invalid } = editPlayers(state.players, names.value)
   if (invalid || added.length === 0) {
     el('problem').textContent = invalid ? 'До 32 участников и 60 символов в каждом имени.' : 'Введи хотя бы одно имя.'
     el('problem').hidden = false
@@ -278,33 +303,36 @@ function lock(value: boolean): void {
 }
 
 function roll(): void {
-  if (spinning || !state.players.length || document.querySelector('dialog[open]')) return
-  const count = state.players.length
+  if (spinning || !eligible.length || document.querySelector('dialog[open]')) return
+  const count = eligible.length
   const index = draw(count)
-  const target = landing(angle, count, index)
-  const won = state.players[index]
-  const duration = reduced.matches ? 350 : 5400
+  const motion = planSpin(angle, count, index)
+  const won = eligible[index]
+  const instant = reduced.matches
+  const duration = instant ? 350 : motion.durationMs
   const start = performance.now()
   let previous = sector(angle, count)
   lock(true)
-  startMusic(duration)
+  wheel.highlight(null)
+  startMusic(duration, motion.brakingEndMs)
   function frame(now: number): void {
-    const progress = Math.max(0, Math.min(1, (now - start) / duration))
-    const eased = 1 - (1 - progress) ** 3.4
-    const degrees = reduced.matches ? target : angle + (target - angle) * eased
+    const elapsed = now - start
+    const degrees = instant ? motion.end : angleAt(motion, elapsed)
     const current = sector(degrees, count)
     if (current !== previous) {
       previous = current
       tick()
+      if (!instant && elapsed < duration) wheel.flick()
     }
     wheel.rotate(degrees)
-    if (progress < 1) requestAnimationFrame(frame)
+    if (elapsed < duration) requestAnimationFrame(frame)
     else {
-      angle = target % 360
+      angle = motion.end % 360
+      wheel.highlight(index)
       window.setTimeout(() => {
         lock(false)
         announce({ ...won, task: task.value.trim(), time: Date.now() })
-      }, reduced.matches ? 0 : 280)
+      }, instant ? 0 : 750)
     }
   }
   requestAnimationFrame(frame)

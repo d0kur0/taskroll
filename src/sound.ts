@@ -88,7 +88,7 @@ export function setSound(value: boolean): void {
   lastTick = -Infinity
 }
 
-export function startMusic(durationMs: number): void {
+export function startMusic(durationMs: number, brakingEndMs: number): void {
   stopMusic()
   const target = output()
   if (!target || !Number.isFinite(durationMs) || durationMs <= 0) return
@@ -99,6 +99,15 @@ export function startMusic(durationMs: number): void {
   const start = audio.currentTime + 0.025
   const limit = durationMs / 1000
   const steps = Math.min(melody.length * 8, Math.ceil(limit / sixteenth))
+
+  // Let the tune give way to two quiet heartbeats while the pointer hangs near the edge.
+  if (durationMs > brakingEndMs) {
+    for (const delay of [0, (durationMs - brakingEndMs) * .5]) {
+      const at = start + (brakingEndMs + delay) / 1000
+      tone(audio, musicBus, 'triangle', 52, at, .22, .15)
+      tone(audio, musicBus, 'triangle', 47, at + .145, .24, .12)
+    }
+  }
 
   for (let step = 0; step < steps; step++) {
     const bar = Math.floor(step / 8)

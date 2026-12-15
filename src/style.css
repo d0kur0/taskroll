@@ -118,6 +118,7 @@ h1 svg:first-child { transform: scaleX(-1) }
 .rotor { clip-path: circle(41% at center) }
 .rolling .rotor { will-change: transform }
 .arrow {
+  transform-origin: 50% 20%;
   position: absolute;
   left: 43.8%;
   width: 12.4%;
@@ -151,6 +152,8 @@ h1 svg:first-child { transform: scaleX(-1) }
   paint-order: stroke fill;
 }
 .face svg { width: 45%; filter: drop-shadow(0 .55cqw #19103e55) }
+.face.winner { filter: drop-shadow(0 0 1.7cqw #fff79e) }
+.wedge.winner { filter: brightness(1.17) }
 .radial { width: 22% }
 .primary {
   background: linear-gradient(#ffeb5d 0%, #ffce23 53%, #ffb514 54%, #ffbd24 100%);
@@ -217,6 +220,7 @@ aside {
 h2,label { font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -.4px }
 .heading h2 svg, label svg { width: 26px; height: 23px }
 #count {
+  white-space: nowrap;
   color: #e6d3ff;
   font-size: 15px;
   font-weight: 800;
@@ -271,11 +275,20 @@ ul,ol {
   scrollbar-width: thin;
   scrollbar-color: #68479a transparent;
 }
-#players { display: flex; flex-direction: column; flex: 1 }
+#players {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
 li { display: flex; align-items: center; gap: 14px }
 #players li {
   flex: 0 0 max(43px, calc(100% / 6));
-  padding: 0 3px;
+  min-width: 0;
+  gap: 0;
+  padding: 0 2px;
   font-size: 17px;
   font-weight: 750;
 }
@@ -285,8 +298,14 @@ li>svg {
   width: clamp(28px, 3.7vh, 34px);
   height: clamp(28px, 3.7vh, 34px);
 }
-li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-li .plain { color: #9486ba }
+#players span { min-width: 0; margin: 0 8px 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+li .plain { color: #9486ba; margin: 0 }
+#players button:focus-visible { outline-offset: -3px }
+#players .participation { margin-left: auto; color: #c4b8ea }
+#players .participation:hover { color: #71edff; background: #46366d }
+#players .excluded>svg { opacity: .48; filter: grayscale(.85) }
+#players .excluded span { color: #ada2ca; text-decoration: line-through }
+#players .excluded .participation { color: #ffbc70 }
 li .plain svg { width: 18px; height: 18px }
 #empty,#no-rounds {
   text-align: center;
@@ -377,7 +396,7 @@ button:enabled:active { transform: translateY(2px) }
   :root { --size: clamp(404px, min(49vw, 100svh - 297px), 504px); --gap: 3vw; --pad:18px; --input: 44px }
 }
 @media(max-width:850px) {
-  :root { --size: min(94vw, 474px); --card: min(92vw, 440px); --pad:20px; --input: 48px }
+  :root { --size: min(94%, 474px); --card: min(98%, 440px); --pad:20px; --input: 48px }
   header { height: 74px; width: min(92%,680px) }
   #sky { background-size: 100% 100%, 150% 100%; background-position: center, left bottom }
   .brand { font-size: 16px; letter-spacing: -1px }
@@ -386,7 +405,7 @@ button:enabled:active { transform: translateY(2px) }
   .nav-btn { height: 39px; padding: 0 11px; font-size: 13px; gap: 6px }
   .nav-btn svg { width: 19px }
   #sound,#install { width: 39px }
-  h1 { width: min(95vw,580px); margin: 2.3vh auto 32px }
+  h1 { width: min(95%,580px); margin: 2.3vh auto 32px }
   .game { grid-template-columns: var(--size); gap: 34px; justify-items: center }
   .machine { width: 100% }
   aside { height: auto; width: var(--card); gap: 18px }
@@ -400,13 +419,16 @@ button:enabled:active { transform: translateY(2px) }
   dialog { padding: 24px }
 }
 @media(max-width:470px) {
-  h1 { margin: 12px auto 24px; width: 95vw }
+  h1 { margin: 12px auto 24px }
   header { height: 68px }
   h2 { font-size: 20px }
   #history { font-size: 0; gap: 0; width: 39px; padding: 0 }
   #logs .close { top: 19px }
 }
 @media(max-width:360px) {
+  .heading, .heading h2 { gap: 7px }
+  .heading h2 { font-size: 18px }
+  #count { font-size: 13px; padding: 2px 6px }
   :root { --pad:14px }
   #logo { width: 25px }
   .brand { font-size: 13px }

@@ -213,6 +213,8 @@ export const sprites = {
 }
 
 const icons = {
+  eye: 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  eyeOff: 'M3 3l18 18M9.5 5Q16 3 22 12l-3 3.8M6 6.5 2 12q7 10 15 6M10 10a3 3 0 0 0 4 4',
   edit: 'M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16Z',
   history: 'M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2',
   trash: 'M3.5 6h17M9 6V3h6v3M6 6l1 14q0 1 1 1h8q1 0 1-1l1-14M10 10v7m4-7v7',

@@ -1,6 +1,7 @@
 export interface Player {
   name: string
   id: number
+  excluded?: boolean
 }
 
 export interface Round extends Player {
@@ -12,6 +13,20 @@ export const limit = 32
 export const demo: Player[] = ['Макс','Аня','Саня','Даша','Дима','Лёха'].map((name,id) => ({name, id}))
 
 const normalize = (name: string): string => name.trim().replace(/\s+/gu, ' ').normalize()
+export function activePlayers(players: Player[]): Player[] {
+  return players.filter(player => !player.excluded)
+}
+
+// Keep exclusions attached to names even when the editor reorders or renumbers rows.
+export function editPlayers(current: Player[], input: string): { added: Player[], invalid: boolean } {
+  const excluded = new Set(current.filter(p => p.excluded).map(p => p.name.toLowerCase()))
+  const { added, invalid } = addPlayers([], input)
+  for (const player of added) {
+    if (excluded.has(player.name.toLowerCase())) player.excluded = true
+  }
+  return { added, invalid }
+}
+
 export function addPlayers(current: Player[], input: string): { added: Player[], skipped: number, invalid: boolean } {
   const names = input.split(/[\r\n,;\t]+/).map(normalize).filter(Boolean)
   const used = new Set(current.map(p => p.name.toLowerCase()))
@@ -41,9 +56,44 @@ export function draw(size: number): number {
   return buffer[0] % size
 }
 
-export function landing(angle: number, count: number, winner: number): number {
-  const target = 360 - (360 * winner / count)
-  return angle + 6 * 360 + (target - angle % 360 + 360) % 360
+export interface Spin {
+  start: number
+  approach: number
+  end: number
+  brakingEndMs: number
+  durationMs: number
+}
+
+// Pick the winner first. Either creep into that sector or stop short of leaving it.
+export function planSpin(start: number, count: number, winner: number,
+  cross = draw(2) === 1, variation = Math.random()): Spin {
+  const step = 360 / count
+  const center = -step * winner
+  const edge = center + (cross ? -step : step) / 2
+  const runup = Math.min(32, step * .42)
+  const clearance = runup * (.36 + .20 * variation)
+  const near = count === 1 ? center : edge - runup
+  const approach = start + 3 * 360 + ((near - start) % 360 + 360) % 360
+  const end = count === 1 ? approach : approach + runup + (cross ? clearance : -clearance)
+  const brakingEndMs = 6100 + 500 * variation
+  const durationMs = brakingEndMs + (count === 1 ? 0 : 1750 + 650 * variation)
+  return { start, approach, end, brakingEndMs, durationMs }
+}
+
+export function angleAt(spin: Spin, ms: number): number {
+  const { start, approach, end, brakingEndMs, durationMs } = spin
+  if (ms <= 0) return start
+  if (ms >= durationMs) return end
+  if (ms >= brakingEndMs) {
+    const t = (ms - brakingEndMs) / (durationMs - brakingEndMs)
+    return approach + (end - approach) * t * t * (3 - 2 * t)
+  }
+  // Integrate a trapezoidal speed profile: 10% acceleration, 20% cruise, 70% braking.
+  const t = ms / brakingEndMs
+  const distance = t < .1 ? t * t / .2
+    : t < .3 ? t - .05
+    : .6 - (1 - t) ** 2 / 1.4
+  return start + (approach - start) * distance / .6
 }
 
 export function sector(angle: number, count: number): number {

@@ -31,7 +31,7 @@ function disk(players: Player[]): string {
     const end = (i + 0.5) * 360 / count
     const color = id % tones.length
     if (count === 1) return `<circle cx="260" cy="260" r="220" fill="url(#tone${color})"/>`
-    return `<path d="${slice(start, end, 220)}" fill="url(#tone${color})" stroke="#27184d" stroke-width="3"/>
+    return `<path class="wedge" d="${slice(start, end, 220)}" fill="url(#tone${color})" stroke="#27184d" stroke-width="3"/>
       <path d="M${position(46,start + 0.8)} L${position(216,start + 0.8)}" stroke="white" opacity=".23" stroke-width="2"/>`
   }).join('')
   return `<svg viewBox="0 0 520 520">
@@ -47,6 +47,7 @@ function disk(players: Player[]): string {
     <circle cx="260" cy="260" r="217" fill="url(#dots)" opacity=".1"/>
     <circle cx="260" cy="260" r="212" fill="none" stroke="#22023a" stroke-width="11" opacity=".18"/>
     <circle cx="260" cy="260" r="204" fill="none" stroke="white" stroke-width="2" opacity=".21"/>
+    <path class="outline" fill="none" stroke="#fff698" stroke-width="5"/>
   </svg>`
 }
 
@@ -100,6 +101,7 @@ const pointer = `<svg class="arrow" viewBox="0 0 68 80">
 
 export class Wheel {
   private rotor: HTMLElement
+  private arrow: SVGElement
   private labels: HTMLElement[]
   private dense: boolean
 
@@ -108,6 +110,7 @@ export class Wheel {
     this.dense = length > 9
     element.innerHTML = `${frame}<div class="rotor">${disk(players)}</div>${hub}${pointer}`
     this.rotor = element.querySelector('.rotor')!
+    this.arrow = element.querySelector('.arrow')!
     const radius = length <= 4 ? 122 : length >= 7 && !this.dense ? 150 : 139
     this.labels = players.map((player,i) => {
       const label = document.createElement('div')
@@ -135,6 +138,25 @@ export class Wheel {
       this.rotor.append(label)
       return label
     })
+  }
+
+  flick(): void {
+    for (const animation of this.arrow.getAnimations()) animation.cancel()
+    this.arrow.animate([
+      { transform: 'rotate(-10deg)' },
+      { transform: 'rotate(3deg)', offset: .62 },
+      { transform: 'rotate(0)' }
+    ], { duration: 125, easing: 'ease-out' })
+  }
+
+  highlight(index: number | null): void {
+    const outline = this.rotor.querySelector('.outline')!
+    outline.removeAttribute('d')
+    this.rotor.querySelectorAll('.wedge').forEach((wedge, i) => {
+      wedge.classList.toggle('winner', i === index)
+      if (i === index) outline.setAttribute('d', wedge.getAttribute('d')!)
+    })
+    this.labels.forEach((label, i) => label.classList.toggle('winner', i === index))
   }
 
   rotate(angle: number): void {
