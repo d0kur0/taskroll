@@ -3,7 +3,13 @@ const version = prefix + '__VERSION__'
 const files = __FILES__
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache => cache.addAll(files)).then(() => self.skipWaiting()))
+  event.waitUntil((async () => {
+    // The browser may still have the previous index.html under the same URL.
+    const cache = await caches.open(version)
+    const requests = files.map(file => new Request(new URL(file, self.registration.scope), { cache: 'reload' }))
+    await cache.addAll(requests)
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', event => {
